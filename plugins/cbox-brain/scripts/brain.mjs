@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Vendored from cboxdk/cbox-brain bin/brain.mjs at commit eb8ed2e, 2026-11-27, by scripts/sync-brain-cli.sh. Do not edit here: change it in cbox-brain and run the sync again.
+// Vendored from cboxdk/cbox-brain bin/brain.mjs at commit 8be251e, 2026-11-29, by scripts/sync-brain-cli.sh. Do not edit here: change it in cbox-brain and run the sync again.
 // The Cbox Brain command line: sign in with Cbox ID, call the REST API and the MCP tools,
 // run as a Claude Code hook, and import memory from Claude Code and Codex. Node 22+, no dependencies.
 //
@@ -43,7 +43,7 @@ import { fileURLToPath } from 'node:url';
 // ---- the Brain REST API this CLI speaks (spec: docs/superpowers/specs/2026-11-08-live-memory-round.md §1) ----
 // Every request shape in one place so a change on the server side is a one-line adjustment here.
 const API = {
-    context: { method: 'GET', path: '/api/v1/context' },                       // ?space&query&budget → {context, truncated, items, spaces}
+    context: { method: 'GET', path: '/api/v1/context' },                       // ?space&query&budget → {context, truncated, items:[summary+files?], spaces}
     organizations: { method: 'GET', path: '/api/v1/me/organizations' },       // → {current, organizations:[{id, cbox_id, slug, name, current, projects:[{key, name, repositories, moved_to}]}]}
     agents: { method: 'GET', path: '/api/v1/agents' },                         // → {days, agents:[{agent, sessions, context, last_seen}]}
     me: { method: 'GET', path: '/api/v1/me' },                                 // → {kind, user, organization:{id, slug, name}, ...}
@@ -51,7 +51,7 @@ const API = {
     gate: { method: 'POST', path: '/api/v1/gate' },                            // {text, paths[], space?} → {verdict: allow|warn|block, memories:[summary+why+blocked_on], note}
     ack: { method: 'POST', path: '/api/v1/acknowledgements' },                 // {ids[] ≤ 50} → {acknowledged, unchanged, ...}
     remember: { method: 'POST', path: '/api/v1/memories' },                    // {type, subject, content, tags?, sources?, space?} → 201 {memory, note, similar}
-    search: { method: 'GET', path: '/api/v1/search' },                         // ?q&limit&space&type → {hits:[summary+score+why], total}
+    search: { method: 'GET', path: '/api/v1/search' },                         // ?q&limit&space&type → {hits:[summary+score+why+links?], total}
     promote: { method: 'POST', path: (id) => `/api/v1/memories/${encodeURIComponent(id)}/promote` }, // {space, reason?} → {memory, ...}
     accept: { method: 'POST', path: (id) => `/api/v1/memories/${encodeURIComponent(id)}/accept` },   // {} → {memory, note}
     move: { method: 'POST', path: (id) => `/api/v1/memories/${encodeURIComponent(id)}/move` },       // {project? | space?, reason?} → {memory, note}
@@ -65,7 +65,7 @@ const CREDENTIALS = join(CONFIG_DIR, 'credentials.json');
 const ORGANIZATIONS_CACHE = join(CACHE_DIR, 'organizations.json');
 const ORGANIZATIONS_TTL = 15 * 60_000; // which repository lives in which organization changes rarely
 const DEFAULT_SERVER = 'https://app.cboxbrain.com';
-const VERSION = '0.13.1';
+const VERSION = '0.14.0';
 const CALLBACK_PORT = Number(process.env.CBOX_BRAIN_CALLBACK_PORT ?? 8765);
 const REDIRECT_URI = `http://127.0.0.1:${CALLBACK_PORT}/callback`;
 
@@ -1021,6 +1021,58 @@ function hookWrite(event, result) {
     if (line) out(line);
 }
 
+const STALE_SHOWN = 5; // memories named at session start for citing a removed file
+
+/**
+ * The memories in the session-start selection that name a file this repository has removed
+ * since the memory was last touched: the code it describes may be gone. Brain reads the paths
+ * out of each memory (`files` on a context item); only a checkout can say what became of them.
+ *
+ * A file that is merely absent says nothing (most memories cite another repository), so a
+ * memory is named only when git's history has the commit that deleted the file here, and that
+ * commit is newer than the memory. Revising, reinforcing or archiving the memory ends it.
+ * Any failure (no git, a shallow clone, a slow disk) is silence: a hook never fails over this.
+ */
+function removedFiles(items, cwd) {
+    try {
+        const git = (dir, args) => execFileSync('git', ['--literal-pathspecs', '-C', dir, ...args], { stdio: ['ignore', 'pipe', 'ignore'], timeout: 2000 }).toString();
+        const citing = new Map(); // path → the items that name it
+        let root = null;
+        for (const item of items ?? []) {
+            for (const file of item.files ?? []) {
+                if (typeof file !== 'string' || !/^[\w.@/-]+$/.test(file) || file.startsWith('/') || file.split('/').includes('..')) continue;
+                root ??= git(cwd, ['rev-parse', '--show-toplevel']).trim();
+                if (existsSync(join(root, file))) continue;
+                citing.set(file, [...(citing.get(file) ?? []), item]);
+            }
+        }
+        if (citing.size === 0) return [];
+        // Newest first, so the first commit met for a path is the one that removed it last.
+        const log = git(root, ['log', '--diff-filter=D', '--name-only', '--format=%x00%h %cI', '--', ...[...citing.keys()].slice(0, 200)]);
+        const stale = new Map(); // memory id → {item, file, commit, on}
+        const met = new Set();
+        for (const entry of log.split('\0').slice(1)) {
+            const [head, ...files] = entry.split('\n').map((l) => l.trim()).filter(Boolean);
+            const [commit, at] = head.split(' ');
+            for (const file of files) {
+                if (met.has(file)) continue;
+                met.add(file);
+                for (const item of citing.get(file) ?? []) {
+                    if (!stale.has(item.id) && Date.parse(at) > Date.parse(item.updated_at)) stale.set(item.id, { item, file, commit, on: at.slice(0, 10) });
+                }
+            }
+        }
+        return [...stale.values()];
+    } catch { return []; }
+}
+
+function staleNote(stale) {
+    if (stale.length === 0) return '';
+    const lines = stale.slice(0, STALE_SHOWN).map(({ item, file, commit, on }) => `- ${item.type ?? 'memory'} "${item.subject ?? ''}" [${item.id}]${item.url ? `(${item.url})` : ''}: ${file} was removed in ${commit} on ${on}`);
+    if (stale.length > STALE_SHOWN) lines.push(`- +${stale.length - STALE_SHOWN} more`);
+    return `\n\nCbox Brain, possibly out of date: ${stale.length === 1 ? 'this memory names a file' : 'these memories name files'} this repository has removed since ${stale.length === 1 ? 'it was' : 'they were'} written. Before you rely on one, check it against the code (git show --stat <commit> says where the code went); then brain_revise it with what is true now, brain_reinforce it if it still holds, or brain_archive it with the reason.\n${lines.join('\n')}`;
+}
+
 async function hookSessionStart(input, project) {
     // After a compaction the earlier context block is gone with the rest of the conversation:
     // re-inject a shorter one and say why, so the agent does not assume it still has it.
@@ -1054,7 +1106,9 @@ async function hookSessionStart(input, project) {
     // A newer CLI is out: the agent tells the person once, at the start, with the command.
     const notice = updateNotice();
     const update = notice ? `\n\nCbox Brain: ${notice} Tell the person this in one line.` : '';
-    return { context: `${lead}${pull}\n\n${text}${update}` };
+    // Not after a compaction: the agent was told at the start, and that block is the essentials.
+    const stale = compacted ? '' : staleNote(removedFiles(result.items, str(input.cwd) ?? process.cwd()));
+    return { context: `${lead}${pull}\n\n${text}${stale}${update}` };
 }
 
 /**

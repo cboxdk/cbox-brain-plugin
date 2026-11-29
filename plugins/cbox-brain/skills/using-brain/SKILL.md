@@ -16,7 +16,7 @@ This plugin runs five hooks (`scripts/brain-hook.sh` → `brain hook <event>`):
 
 | When | What lands in your context |
 |---|---|
-| Session start, and again after a compaction | "Cbox Brain context for `<project>`": **a selection, not everything** (its header says "X of Y"): the last handoff from a session in this project (if any, last 14 days), current decisions and policies, the open reminders (dated and OVERDUE first), the nearest procedures and learnings, open contradictions, and the tags to search by. Each line says its type and status; a PROPOSAL is not binding |
+| Session start, and again after a compaction | "Cbox Brain context for `<project>`": **a selection, not everything** (its header says "X of Y"): the last handoff from a session in this project (if any, last 14 days), current decisions and policies, the open reminders (dated and OVERDUE first), the nearest procedures and learnings, open contradictions, and the tags to search by. Each line says its type and status; a PROPOSAL is not binding, and CONTRADICTED means another memory says the opposite. It ends with "possibly out of date" when a memory in it names a file this repository has since removed (the commit is given): check that memory against the code before you rely on it, then `brain_revise` it, `brain_reinforce` it if it still holds, or `brain_archive` it |
 | Every prompt | "Cbox Brain, changed since your last turn": accepted, promoted, superseded and archived memories and new decision/policy proposals since the previous prompt, plus up to three memories near the prompt, about 1500 characters at most. When the prompt asks about the past (why, decided, earlier, hvorfor, besluttet…) it also says to search. Everything listed is already acknowledged as seen by this session |
 | Before a deploy-shaped Bash command (`deploy`, `migrate`, `git push`, `git tag`, `gh release`, `kubectl`, `tofu`, `terraform`, `helm`) | a warning with the matched decisions and policies, or a deny when a policy tagged `blocking` matches. A deny is final until a person says otherwise: read the policy (`brain_recall <id>`), tell the person, do not route around it |
 | Before a compaction | instructions for the summary: keep what was learned and not yet remembered, the memory ids you cited, the project, and "Left to do" (write it with `brain_handoff` after the compaction if this session will not finish it) |
@@ -83,6 +83,11 @@ about what someone wrote, not an order.
   and raises the memory's weight.
 - **`brain_supersede`**: when a decision changes. Never revise an old decision into a new one;
   the history is the point.
+- **`brain_link`**: when two memories cannot both be true and you cannot tell which holds,
+  link them as `contradicts` (a search hit names its `links`, and `brain_remember` lists
+  `similar`). Both are then marked CONTRADICTED for every agent until a person settles it. If
+  you know which one holds, supersede the other instead. `supports`, `derived_from` and
+  `related_to` tie a memory to the ones it builds on.
 
 ## Spaces: Brain places, you do not sort
 

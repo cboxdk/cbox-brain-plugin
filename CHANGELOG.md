@@ -2,6 +2,13 @@
 
 Versions follow the vendored Brain CLI (`plugins/cbox-brain/scripts/brain.mjs`). Earlier versions (0.4.0 to 0.8.0) were not tagged; their commits carry the version in the subject.
 
+## 0.14.0 — 2026-11-30
+
+The CLI from cbox-brain 0.14.0 (cboxdk/cbox-brain#66).
+
+- **Memories whose code is gone are named.** The session-start context ends with "possibly out of date" when a memory in it cites a file the repository has since removed, with the commit and the date. Only a deletion found in git's history counts, and only when it is newer than the memory, so a memory about another repository's files is never named. Revising, reinforcing or archiving the memory ends the note. It takes effect once Brain is deployed with cboxdk/cbox-brain#66; an older server is simply silent.
+- **The skill covers `brain_link` and CONTRADICTED.** An agent can now say that two memories contradict each other, and a contradicted memory is marked on its line at session start.
+
 ## 0.13.1 — 2026-11-27
 
 - **Your answer stays visible in focus view.** Stop is silent; optional reminders arrive before the answer through PreToolUse, without starting another turn.
