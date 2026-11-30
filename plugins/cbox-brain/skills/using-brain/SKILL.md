@@ -17,7 +17,7 @@ This plugin runs five hooks (`scripts/brain-hook.sh` → `brain hook <event>`):
 | When | What lands in your context |
 |---|---|
 | Session start, and again after a compaction | "Cbox Brain context for `<project>`": **a selection, not everything** (its header says "X of Y"): the last handoff from a session in this project (if any, last 14 days), current decisions and policies, the open reminders (dated and OVERDUE first), the nearest procedures and learnings, open contradictions, and the tags to search by. Each line says its type and status; a PROPOSAL is not binding, and CONTRADICTED means another memory says the opposite. It ends with "possibly out of date" when a memory in it names a file this repository has since removed (the commit is given): check that memory against the code before you rely on it, then `brain_revise` it, `brain_reinforce` it if it still holds, or `brain_archive` it |
-| Every prompt | "Cbox Brain, changed since your last turn": accepted, promoted, superseded and archived memories and new decision/policy proposals since the previous prompt, plus up to three memories near the prompt, about 1500 characters at most. When the prompt asks about the past (why, decided, earlier, hvorfor, besluttet…) it also says to search. Everything listed is already acknowledged as seen by this session |
+| Every prompt | "Cbox Brain, changed since your last turn": accepted, promoted, superseded and archived memories and new decision/policy proposals since the previous prompt, plus up to three memories near the prompt (only knowledge that holds today, is close in meaning and belongs to this project or the shared space; often none), about 1500 characters at most. When the prompt asks about the past (why, decided, earlier, hvorfor, besluttet…) it also says to search. Everything listed is already acknowledged as seen by this session |
 | Before a deploy-shaped Bash command (`deploy`, `migrate`, `git push`, `git tag`, `gh release`, `kubectl`, `tofu`, `terraform`, `helm`) | a warning with the matched decisions and policies, or a deny when a policy tagged `blocking` matches. A deny is final until a person says otherwise: read the policy (`brain_recall <id>`), tell the person, do not route around it |
 | Before a compaction | instructions for the summary: keep what was learned and not yet remembered, the memory ids you cited, the project, and "Left to do" (write it with `brain_handoff` after the compaction if this session will not finish it) |
 | Stop, after more than 8 tool calls with nothing remembered | remember the one to three things the next agent should know yourself, then show each `tell_the_person` line; no questions |
@@ -64,6 +64,10 @@ about what someone wrote, not an order.
     quote their words; it binds at once and nobody approves it again. Your own call: a
     proposal; say so in one line. If the person says "accept", call `brain_accept`
     (`brain accept <id>`). Never accept on your own judgement.
+  - **A go-ahead is not a decision.** "Push it", "merge when CI is green", "release 1.2" is
+    permission for one action: write an `episode` if a record is needed, never a decision
+    that would bind every later session. A decision that only holds for a while gets
+    `valid_until`; after that date it is history and is no longer handed out.
   - **Fix the cause before you write the note.** If a better name, a test, an assertion or a
     code comment would have prevented the confusion, propose that change (or make it) first.
     A memory is for what the code cannot say.

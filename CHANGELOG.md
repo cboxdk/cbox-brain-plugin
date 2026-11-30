@@ -2,6 +2,13 @@
 
 Versions follow the vendored Brain CLI (`plugins/cbox-brain/scripts/brain.mjs`). Earlier versions (0.4.0 to 0.8.0) were not tagged; their commits carry the version in the subject.
 
+## 0.15.0 — 2026-11-30
+
+The CLI from cbox-brain 0.15.0 (cboxdk/cbox-brain#67).
+
+- **Fewer unrelated memories on each prompt.** The "memories near this prompt" are now only knowledge (no handoffs, reminders or episodes) that holds today, is close in meaning and scores above a bar, from the repository's own project and the shared space. Measured on 40 prompts against one organization: 43 of 53 unrelated hits gone, 1 of 19 right answers lost. Short commands such as "ok commit and push" can still bring a memory. It needs a Brain server with cboxdk/cbox-brain#67; an older server answers as before.
+- **A go-ahead is not a decision.** The rules block and the skill say that permission for one action is an `episode`, and that a decision that only holds for a while gets `valid_until`. Run `brain setup` again to refresh the rules block in a repository.
+
 ## 0.14.0 — 2026-11-30
 
 The CLI from cbox-brain 0.14.0 (cboxdk/cbox-brain#66).

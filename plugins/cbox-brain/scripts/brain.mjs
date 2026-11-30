@@ -1,5 +1,5 @@
 #!/usr/bin/env node
-// Vendored from cboxdk/cbox-brain bin/brain.mjs at commit 8be251e, 2026-11-29, by scripts/sync-brain-cli.sh. Do not edit here: change it in cbox-brain and run the sync again.
+// Vendored from cboxdk/cbox-brain bin/brain.mjs at commit fc666c3, 2026-11-30, by scripts/sync-brain-cli.sh. Do not edit here: change it in cbox-brain and run the sync again.
 // The Cbox Brain command line: sign in with Cbox ID, call the REST API and the MCP tools,
 // run as a Claude Code hook, and import memory from Claude Code and Codex. Node 22+, no dependencies.
 //
@@ -51,7 +51,7 @@ const API = {
     gate: { method: 'POST', path: '/api/v1/gate' },                            // {text, paths[], space?} → {verdict: allow|warn|block, memories:[summary+why+blocked_on], note}
     ack: { method: 'POST', path: '/api/v1/acknowledgements' },                 // {ids[] ≤ 50} → {acknowledged, unchanged, ...}
     remember: { method: 'POST', path: '/api/v1/memories' },                    // {type, subject, content, tags?, sources?, space?} → 201 {memory, note, similar}
-    search: { method: 'GET', path: '/api/v1/search' },                         // ?q&limit&space&type → {hits:[summary+score+why+links?], total}
+    search: { method: 'GET', path: '/api/v1/search' },                         // ?q&limit&space&project&type&relevant → {hits:[summary+score+why+links?], total}
     promote: { method: 'POST', path: (id) => `/api/v1/memories/${encodeURIComponent(id)}/promote` }, // {space, reason?} → {memory, ...}
     accept: { method: 'POST', path: (id) => `/api/v1/memories/${encodeURIComponent(id)}/accept` },   // {} → {memory, note}
     move: { method: 'POST', path: (id) => `/api/v1/memories/${encodeURIComponent(id)}/move` },       // {project? | space?, reason?} → {memory, note}
@@ -65,7 +65,7 @@ const CREDENTIALS = join(CONFIG_DIR, 'credentials.json');
 const ORGANIZATIONS_CACHE = join(CACHE_DIR, 'organizations.json');
 const ORGANIZATIONS_TTL = 15 * 60_000; // which repository lives in which organization changes rarely
 const DEFAULT_SERVER = 'https://app.cboxbrain.com';
-const VERSION = '0.14.0';
+const VERSION = '0.15.0';
 const CALLBACK_PORT = Number(process.env.CBOX_BRAIN_CALLBACK_PORT ?? 8765);
 const REDIRECT_URI = `http://127.0.0.1:${CALLBACK_PORT}/callback`;
 
@@ -1153,7 +1153,8 @@ async function hookPrompt(input, project) {
     let hits = [];
     if (prompt.length >= 3 && !prompt.startsWith('/')) {
         try {
-            const result = await api('search', { query: { q: prompt.slice(0, 500), limit: 3, match: 'any', space: process.env.BRAIN_SPACE } });
+            // `relevant`: only knowledge close in meaning and above the server's bar; `project`: this repository's memories and the shared ones, not another project's.
+            const result = await api('search', { query: { q: prompt.slice(0, 500), limit: 3, match: 'any', relevant: 1, space: process.env.BRAIN_SPACE, project: process.env.BRAIN_SPACE ? undefined : repo } });
             hits = result.hits ?? [];
         } catch { hits = []; }
     }
@@ -1892,7 +1893,7 @@ Cbox Brain is this team's memory, connected as the MCP server \`cbox-brain\`. It
 - Before a technical choice, and before touching a system you have not touched this session, call \`brain_search\`. Three hits usually settle it.
 - After a learning, a decision or a procedure that worked, call \`brain_remember\` yourself, without asking: \`project\` set to the repository, tags naming every project it is about. Brain files it and answers with a one-line \`tell_the_person\`; end your reply with that line, not restated in your own words. A learning has four parts: Symptom (exact error text), Cause, Fix / rule, Evidence (paths, commit or test the next agent can re-verify).
 - What only concerns this person or this machine (their editor, shell, laptop, local paths, a personal preference) goes in \`space: "personal"\`, never in the team's project: the repository says which organization, not whether the team needs it.
-- A decision the person made in the conversation: \`decided_by: "person"\`, quoting them. It binds at once. A decision you made yourself is a proposal: say so in one line, and call \`brain_accept\` only when the person tells you to.
+- A decision the person made in the conversation: \`decided_by: "person"\`, quoting them. It binds at once. A go-ahead for one action ("push it", "merge when CI is green") is not a decision: if a record is needed, write an \`episode\`. A decision that only holds for a while gets \`valid_until\`. A decision you made yourself is a proposal: say so in one line, and call \`brain_accept\` only when the person tells you to.
 - Fix the cause before you write the note: if a better name, a test, an assertion or a comment would have prevented the confusion, do that first. A memory is for what the code cannot say.
 - When you act on a decision you found, call \`brain_ack\`. When a memory turns out wrong, \`brain_supersede\` it with a reason; when it sits in the wrong place, \`brain_move\` it. Never rewrite history.
 - Where nothing tells you what changed on each prompt (Cursor, VS Code Copilot), call \`brain_changes\` with \`project\` and the cursor from your last call before each new task.
