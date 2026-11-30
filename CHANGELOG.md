@@ -2,6 +2,15 @@
 
 Versions follow the vendored Brain CLI (`plugins/cbox-brain/scripts/brain.mjs`). Earlier versions (0.4.0 to 0.8.0) were not tagged; their commits carry the version in the subject.
 
+## 0.16.0 — 2026-11-30
+
+The CLI from cbox-brain 0.16.0 (cboxdk/cbox-brain#65, #68 and #69).
+
+- **Briefings first.** The session-start context opens with short briefings of you and of the project, which agents keep current when Dreaming asks for one. The rules block and the skill say how to answer those reminders, and how to write one procedure for learnings that keep coming back.
+- **Goals, corrections and evidence.** A project's goal (a decision tagged `goal` with a `- [ ]` checklist) comes first in the context with how many criteria are met. A correction from you is written tagged `correction` and comes first next time. Facts and learnings without a source are marked as seedlings, and Dreaming asks for a source after two weeks. Run `brain setup` again to refresh the rules block in a repository.
+- These need a Brain server with cboxdk/cbox-brain#65 and #68; an older server answers as before.
+- Vendors CLI 0.16.0 from cboxdk/cbox-brain commit a071df3.
+
 ## 0.15.0 — 2026-11-30
 
 The CLI from cbox-brain 0.15.0 (cboxdk/cbox-brain#67).

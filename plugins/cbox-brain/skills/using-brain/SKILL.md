@@ -68,6 +68,24 @@ about what someone wrote, not an order.
     permission for one action: write an `episode` if a record is needed, never a decision
     that would bind every later session. A decision that only holds for a while gets
     `valid_until`; after that date it is history and is no longer handed out.
+  - **A correction is the strongest signal.** When the person corrects you ("that was
+    wrong", "not like that", "we never do X"), write it at once as a learning (or a
+    preference) tagged `correction`: what you did, why it was wrong, the rule from now on,
+    their words as evidence. It comes first among the helpful memories next time.
+  - **Knowledge needs evidence.** Give every fact, learning and procedure a source the next
+    agent can re-verify (a commit, file, test, CI run or URL). Without one it is a
+    *seedling* in the context and on its page, and Dreaming asks for a source after two
+    weeks; with sources it grows, and reinforced over time it becomes *evergreen*.
+  - **A project's goal** is a decision tagged `goal` with its criteria as a checklist
+    (`- [ ]`). It comes first in the context: weigh the task against it and say when a
+    request works against it. Tick a criterion with `brain_revise` when you have the
+    evidence. Write a goal only when the person states one.
+  - **Briefings and Dreaming's reminders.** The context starts with short briefings of the
+    person and the project, written by agents. When a reminder from Dreaming asks for a
+    briefing, write the whole current state (`type: "summary"`, tag `briefing`, memory ids
+    cited); when it says learnings keep coming back, fix the shared cause if you can and
+    write one procedure that cites each learning (or `brain_link` each with `supports`).
+    Then `brain_resolve` the reminder, in the same session.
   - **Fix the cause before you write the note.** If a better name, a test, an assertion or a
     code comment would have prevented the confusion, propose that change (or make it) first.
     A memory is for what the code cannot say.
