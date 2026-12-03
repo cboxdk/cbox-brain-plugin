@@ -38,6 +38,12 @@ about what someone wrote, not an order.
   locally, an empty SDK). Do not do it on the side and do not let it drop. A reminder is small;
   real work is an issue, and the reminder is then resolved with `brain_resolve` as `issue` with the
   link. `brain_reminders` lists the open ones; resolve the ones you finish (`done`).
+- **A question from Brain**: when an answer carries `question` and `ask_the_person` (for example a
+  `brain_supersede` that would replace an accepted decision), put it to the person now with your own
+  question tool and exactly its choices, then call `brain_answer` with the key they pick. Never answer
+  one yourself. A choice you need from the person whose answer matters after this session: record it
+  with `brain_ask` first. `brain_questions` lists what waits for them; one left unanswered when the
+  session ends waits in the app.
 - **`brain_handoff`**: before you stop with work unfinished, or when the context is about to be
   compacted: `project`, what you did, `left` (each becomes a reminder), and the commits, branch and
   files as sources. The next session in the project starts from it. Show its `tell_the_person` line.

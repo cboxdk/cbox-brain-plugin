@@ -2,6 +2,15 @@
 
 Versions follow the vendored Brain CLI (`plugins/cbox-brain/scripts/brain.mjs`). Earlier versions (0.4.0 to 0.8.0) were not tagged; their commits carry the version in the subject.
 
+## 0.17.0 — 2026-12-03
+
+The CLI from cbox-brain 0.17.0 (cboxdk/cbox-brain#96 and #115).
+
+- **Questions in the session.** When an agent proposes to replace an accepted decision or policy, Brain asks the person there and then (Replace it, Keep the accepted one, Later); the agent puts it with its own question tool and answers with `brain_answer`. Agents can record their own question with `brain_ask`, and `brain_questions` lists what waits. The rules block and the skill say so; run `brain setup` again to refresh the rules block in a repository.
+- **Session end.** The Stop and PreCompact hooks tell Brain the session ended (1.5 s at most, never failing the turn), so an unanswered question waits in the app instead of in a session nobody returns to.
+- These need a Brain server with cboxdk/cbox-brain#96; it is deployed.
+- Vendors CLI 0.17.0 from cboxdk/cbox-brain commit 9955bbd.
+
 ## 0.16.0 — 2026-11-30
 
 The CLI from cbox-brain 0.16.0 (cboxdk/cbox-brain#65, #68 and #69).
