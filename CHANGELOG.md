@@ -2,6 +2,15 @@
 
 Versions follow the vendored Brain CLI (`plugins/cbox-brain/scripts/brain.mjs`). Earlier versions (0.4.0 to 0.8.0) were not tagged; their commits carry the version in the subject.
 
+## 0.18.0 — 2026-12-03
+
+The CLI from cbox-brain 0.18.0 (cboxdk/cbox-brain#106).
+
+- **More agents in `brain setup`.** Claude Desktop, Zed and Continue get the MCP server, and Continue a rule in `~/.continue/rules/cbox-brain.md`. They have no hooks, so Brain's MCP instructions and the rule tell the agent when to call Brain. `brain setup --remove` takes it out again. In Claude Desktop, keep either this local server or the Cbox Brain connector, not both.
+- **`brain setup --show [agent]`** prints what setup writes for an agent, file by file, and changes nothing: for a settings file setup cannot parse, or to wire an agent by hand. Without an agent it prints the MCP entry and the rules for any other MCP host.
+- Nothing changes for Claude Code's hooks.
+- Vendors CLI 0.18.0 from cboxdk/cbox-brain commit d78ba36.
+
 ## 0.17.0 — 2026-12-03
 
 The CLI from cbox-brain 0.17.0 (cboxdk/cbox-brain#96 and #115).
