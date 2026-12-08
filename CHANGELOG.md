@@ -2,6 +2,17 @@
 
 Versions follow the vendored Brain CLI (`plugins/cbox-brain/scripts/brain.mjs`). Earlier versions (0.4.0 to 0.8.0) were not tagged; their commits carry the version in the subject.
 
+## 0.21.0 — 2026-12-08
+
+The CLI from cbox-brain 0.21.0 (cboxdk/cbox-brain#154, #169, #175 and #194).
+
+- **Connected documentation.** `brain search` prints sections of the documentation a team connected (websites for now) after the memories, with where and when Brain read them; `--max-documents n` sets how many (0 for none). `brain sources` lists what Brain reads for this repository and its state. The prompt hook asks for memories only. The skill says how to read a section with `brain_document`.
+- **Work in flight.** Where a GitHub tracker is connected, the gate before a command also names open pull requests and issues that touch the same files.
+- **Imports land in project spaces.** `brain import claude` files each repository's history in its project space instead of your personal space; `--space` still picks one.
+- **The Amp orb plugin** no longer says Brain is not signed in after one failed start.
+- These need a Brain server with those pull requests; it is deployed.
+- Vendors CLI 0.21.0 from cboxdk/cbox-brain commit cccd3164.
+
 ## 0.18.0 — 2026-12-03
 
 The CLI from cbox-brain 0.18.0 (cboxdk/cbox-brain#106).
